@@ -1,0 +1,28 @@
+services:
+  gamethumbs-warmer:
+    image: ghcr.io/zwar098/gamethumbs-warmer:latest
+    container_name: gamethumbs-warmer
+    restart: unless-stopped
+    environment:
+      # Dispatcharr XMLTV output to read icons from
+      EPG_URL: "https://dispatcharr.example.com/output/epg/Default?cachedlogos=false"
+      # Base URL of game-thumbs as it appears in the guide (used to pick out its images)
+      GAMETHUMBS_URL: "https://game-thumbs.example.com"
+      # Optional: call game-thumbs directly instead of through the reverse proxy.
+      # The cache key ignores the hostname, so this warms the same cache entries.
+      # e.g. http://game-thumbs:3000 on a shared Docker network, or http://<server-ip>:<port>
+      GAMETHUMBS_INTERNAL_URL: ""
+      # Minute(s) past each hour to run, comma separated
+      RUN_AT_MINUTES: "25"
+      RUN_ON_STARTUP: "true"
+      # Simultaneous requests to game-thumbs
+      CONCURRENCY: "6"
+      # Only warm programme art for shows that start within this many hours
+      LOOKAHEAD_HOURS: "24"
+      # Seconds to wait for a single image
+      REQUEST_TIMEOUT: "120"
+      MAX_RETRIES: "3"
+      # Responses faster than this are counted as "already cached" in the logs
+      CACHED_THRESHOLD_MS: "500"
+      # Local timezone for log timestamps
+      TZ: "America/New_York"
