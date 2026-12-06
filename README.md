@@ -5,7 +5,7 @@ Pre-generates [game-thumbs](https://github.com/sethwv/game-thumbs) channel logos
 On a schedule it:
 
 1. Downloads Dispatcharr's XMLTV guide.
-2. Collects every channel `<icon>` and programme `<icon>` that points at game-thumbs. Programme art is limited to shows that haven't ended and start within `LOOKAHEAD_HOURS`.
+2. Collects every channel `<icon>` and programme `<icon>` that points at game-thumbs, whichever tool put it there (Teamarr, [EPG Alligator](https://github.com/zwar098/EPG-Alligator), your provider). Programme art is limited to shows that haven't ended and start within `LOOKAHEAD_HOURS`.
 3. Requests each image with limited concurrency, so game-thumbs renders and caches it.
 
 Images that are already cached come back instantly, so re-running every hour is cheap.
@@ -40,8 +40,8 @@ Done in 5s: 11 generated, 26 already cached, 0 failed
 | Variable | Default | Description |
 | --- | --- | --- |
 | `EPG_URL` | *(required)* | Dispatcharr XMLTV URL, e.g. `https://dispatcharr.example.com/output/epg/Default?cachedlogos=false` |
-| `GAMETHUMBS_URL` | *(required)* | game-thumbs base URL **as it appears in the guide**. Only images under this URL are warmed. |
-| `GAMETHUMBS_INTERNAL_URL` | *(empty)* | Optional. Send requests here instead, e.g. `http://game-thumbs:3000`, to skip the reverse proxy. |
+| `GAMETHUMBS_URL` | *(required)* | game-thumbs base URL **as it appears in the guide**. Only images under this URL are warmed. If different tools (e.g. Teamarr and EPG Alligator) use different addresses for the same game-thumbs, list them all, comma separated. |
+| `GAMETHUMBS_INTERNAL_URL` | *(empty)* | Optional. Send every request here instead, e.g. `http://game-thumbs:3000`, to skip the reverse proxy. Applies to all `GAMETHUMBS_URL` entries. |
 | `RUN_AT_MINUTES` | `25` | Minute(s) past each hour to run, comma separated (e.g. `25,55`). |
 | `RUN_ON_STARTUP` | `true` | Also run once when the container starts. |
 | `CONCURRENCY` | `6` | Simultaneous requests to game-thumbs. Keep this modest so game-thumbs' queue doesn't grow long enough for requests to time out. |
@@ -68,3 +68,7 @@ Or run it without Docker (Python 3.9+, standard library only):
 ```bash
 EPG_URL=... GAMETHUMBS_URL=... python warmer.py
 ```
+
+## License
+
+[GPL-3.0](LICENSE)

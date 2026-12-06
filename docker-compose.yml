@@ -6,7 +6,9 @@ services:
     environment:
       # Dispatcharr XMLTV output to read icons from
       EPG_URL: "https://dispatcharr.example.com/output/epg/Default?cachedlogos=false"
-      # Base URL of game-thumbs as it appears in the guide (used to pick out its images)
+      # Base URL of game-thumbs as it appears in the guide (used to pick out its images).
+      # If tools reach it by different addresses, list them all, comma separated:
+      # "https://game-thumbs.example.com,http://192.168.1.10:3000"
       GAMETHUMBS_URL: "https://game-thumbs.example.com"
       # Optional: call game-thumbs directly instead of through the reverse proxy.
       # The cache key ignores the hostname, so this warms the same cache entries.

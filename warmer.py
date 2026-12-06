@@ -8,6 +8,9 @@ caches them before Dispatcharr / clients ask for them.
 game-thumbs keys its cache on md5(path + query string), so URLs are requested with
 the same percent-encoding clients use (spaces -> %20). The hostname is not part of
 the key, which is why GAMETHUMBS_INTERNAL_URL can point at the container directly.
+
+GAMETHUMBS_URL may list several addresses (comma separated) for guides where different
+tools (e.g. Teamarr and EPG Alligator) reach the same game-thumbs by different names.
 """
 
 import os
@@ -30,7 +33,7 @@ def env_int(name, default):
 
 
 EPG_URL = os.environ.get("EPG_URL", "").strip()
-GAMETHUMBS_URL = os.environ.get("GAMETHUMBS_URL", "").strip().rstrip("/")
+GAMETHUMBS_URLS = [u.strip().rstrip("/") for u in os.environ.get("GAMETHUMBS_URL", "").split(",") if u.strip()]
 GAMETHUMBS_INTERNAL_URL = os.environ.get("GAMETHUMBS_INTERNAL_URL", "").strip().rstrip("/")
 RUN_AT_MINUTES = os.environ.get("RUN_AT_MINUTES", "25")
 RUN_ON_STARTUP = os.environ.get("RUN_ON_STARTUP", "true").lower() in ("1", "true", "yes")
@@ -42,7 +45,7 @@ CACHED_THRESHOLD_MS = env_int("CACHED_THRESHOLD_MS", 500)
 
 # Characters left as-is when encoding; matches what browsers / requests send.
 SAFE_CHARS = "!#$%&'()*+,/:;=?@[]~"
-USER_AGENT = "gamethumbs-warmer/1.0"
+USER_AGENT = "gamethumbs-warmer/1.0.0"
 
 
 def log(msg):
@@ -67,8 +70,21 @@ def parse_xmltv_time(value):
         return None
 
 
+def gamethumbs_base(url):
+    """The GAMETHUMBS_URL entry this URL is under, or None."""
+    for base in sorted(GAMETHUMBS_URLS, key=len, reverse=True):  # most specific first
+        if url.lower().startswith(base.lower() + "/"):
+            return base
+    return None
+
+
 def is_gamethumbs(url):
-    return url.lower().startswith(GAMETHUMBS_URL.lower() + "/")
+    return gamethumbs_base(url) is not None
+
+
+def image_path(url):
+    """The part of the URL after the game-thumbs address ("/nhl/.../thumb.png?...")."""
+    return url[len(gamethumbs_base(url)):]
 
 
 def fetch_epg():
@@ -114,7 +130,7 @@ def collect_urls(xml_bytes):
 
 def to_request_url(url):
     if GAMETHUMBS_INTERNAL_URL:
-        url = GAMETHUMBS_INTERNAL_URL + url[len(GAMETHUMBS_URL):]
+        url = GAMETHUMBS_INTERNAL_URL + image_path(url)
     return urllib.parse.quote(url, safe=SAFE_CHARS)
 
 
@@ -181,7 +197,8 @@ def warm_one(url, gate):
 
 
 def short(url):
-    return urllib.parse.unquote(url[len(GAMETHUMBS_URL):])
+    path = urllib.parse.unquote(image_path(url))
+    return path if len(GAMETHUMBS_URLS) == 1 else f"{gamethumbs_base(url)}{path}"
 
 
 def run_once():
@@ -228,12 +245,13 @@ def seconds_until_next(minutes):
 
 
 def main():
-    if not EPG_URL or not GAMETHUMBS_URL:
+    if not EPG_URL or not GAMETHUMBS_URLS:
         sys.exit("EPG_URL and GAMETHUMBS_URL must be set")
     minutes = parse_minutes(RUN_AT_MINUTES)
     log(f"gamethumbs-warmer starting: runs at minute(s) {minutes} past each hour, "
         f"concurrency {CONCURRENCY}, look-ahead {LOOKAHEAD_HOURS}h"
         + (f", requests via {GAMETHUMBS_INTERNAL_URL}" if GAMETHUMBS_INTERNAL_URL else ""))
+    log(f"Warming images under: {', '.join(GAMETHUMBS_URLS)}")
 
     if RUN_ON_STARTUP:
         run_once()
